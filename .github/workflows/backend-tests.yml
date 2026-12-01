@@ -19,6 +19,7 @@ jobs:
 
     env:
       DATABASE_URL: sqlite:///./ci.db
+      SECRET_KEY: ci-test-secret-key-for-github-actions-only
 
     steps:
       - name: Checkout repository
