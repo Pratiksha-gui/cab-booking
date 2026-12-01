@@ -1,10 +1,11 @@
+
 from app.core.token import create_access_token
 
-# Helper function
-def get_auth_headers(user_id):
+
+def get_auth_headers(user_id, role="rider"):
     token = create_access_token({
         "sub": str(user_id),
-        "role": "rider"
+        "role": role
     })
 
     return {
@@ -12,13 +13,7 @@ def get_auth_headers(user_id):
     }
 
 
-# Test cases start here
-
-    # Your existing test code
-
-
-def test_create_user(client):
-
+def test_create_user(client, admin_headers):
     user_data = {
         "name": "Rahul",
         "email": "rahul@gmail.com",
@@ -27,7 +22,11 @@ def test_create_user(client):
         "age": 26
     }
 
-    response = client.post("/users/", json=user_data)
+    response = client.post(
+        "/users/",
+        json=user_data,
+        headers=admin_headers
+    )
 
     assert response.status_code == 201
 
@@ -41,72 +40,90 @@ def test_create_user(client):
     assert "id" in data
 
 
+def test_get_user(client, admin_headers):
+    create_response = client.post(
+        "/users/",
+        json={
+            "name": "Rahul",
+            "email": "rahul@gmail.com",
+            "phone": "9876543210",
+            "role": "rider",
+            "age": 26
+        },
+        headers=admin_headers
+    )
 
-def test_get_user(client):
-    create_response = client.post("/users/", json={
-        "name": "Rahul",
-        "email": "rahul@gmail.com",
-        "phone": "9876543210",
-        "role": "rider",
-        "age": 26
-    })
-
+    assert create_response.status_code == 201
     user_id = create_response.json()["id"]
 
     response = client.get(
-    f"/users/{user_id}",
-    headers=get_auth_headers(user_id)
-)
+        f"/users/{user_id}",
+        headers=admin_headers
+    )
 
     assert response.status_code == 200
     assert response.json()["name"] == "Rahul"
 
 
-def test_update_user(client):
-    create_response = client.post("/users/", json={
-        "name": "Rahul",
-        "email": "rahul@gmail.com",
-        "phone": "9876543210",
-        "role": "rider",
-        "age": 26
-    })
+def test_update_user(client, admin_headers):
+    create_response = client.post(
+        "/users/",
+        json={
+            "name": "Rahul",
+            "email": "rahul@gmail.com",
+            "phone": "9876543210",
+            "role": "rider",
+            "age": 26
+        },
+        headers=admin_headers
+    )
 
+    assert create_response.status_code == 201
     user_id = create_response.json()["id"]
 
     response = client.put(
         f"/users/{user_id}",
-        json={"name": "Rahul Sharma"}
+        json={"name": "Rahul Sharma"},
+        headers=admin_headers
     )
 
     assert response.status_code == 200
     assert response.json()["name"] == "Rahul Sharma"
 
 
-def test_delete_user(client):
-    create_response = client.post("/users/", json={
-        "name": "Rahul",
-        "email": "rahul@gmail.com",
-        "phone": "9876543210",
-        "role": "rider",
-        "age": 26
-    })
+def test_delete_user(client, admin_headers):
+    create_response = client.post(
+        "/users/",
+        json={
+            "name": "Rahul",
+            "email": "rahul@gmail.com",
+            "phone": "9876543210",
+            "role": "rider",
+            "age": 26
+        },
+        headers=admin_headers
+    )
 
+    assert create_response.status_code == 201
     user_id = create_response.json()["id"]
 
-    response = client.delete(f"/users/{user_id}")
+    response = client.delete(
+        f"/users/{user_id}",
+        headers=admin_headers
+    )
 
     assert response.status_code == 200
     assert response.json()["message"] == "User deleted successfully"
 
     get_response = client.get(
-    f"/users/{user_id}",
-    headers=get_auth_headers(user_id)
-)
-    assert get_response.status_code == 401
+        f"/users/{user_id}",
+        headers=admin_headers
+    )
+
+    assert get_response.status_code == 404
 
 
-
-def test_duplicate_email(client):
+def test_duplicate_email(client, admin_headers):
     user_data = {
         "name": "Rahul",
         "email": "rahul@gmail.com",
@@ -115,55 +132,59 @@ def test_duplicate_email(client):
         "age": 26
     }
 
-    client.post("/users/", json=user_data)
-    response = client.post("/users/", json=user_data)
+    first_response = client.post(
+        "/users/",
+        json=user_data,
+        headers=admin_headers
+    )
+
+    assert first_response.status_code == 201
+
+    response = client.post(
+        "/users/",
+        json=user_data,
+        headers=admin_headers
+    )
 
     assert response.status_code == 409
     assert response.json()["detail"] == "Email already registered"
 
 
-def test_get_nonexistent_user(client):
-
-    create_response = client.post("/users/", json={
-        "name": "Rahul",
-        "email": "rahul@gmail.com",
-        "phone": "9876543210",
-        "role": "rider",
-        "age": 26
-    })
-
-    user_id = create_response.json()["id"]
-
+def test_get_nonexistent_user(client, admin_headers):
     response = client.get(
         "/users/9999",
-        headers=get_auth_headers(user_id)
+        headers=admin_headers
     )
 
     assert response.status_code == 404
 
 
-def test_update_nonexistent_user(client):
+def test_update_nonexistent_user(client, admin_headers):
     response = client.put(
         "/users/9999",
-        json={"name": "Updated User"}
+        json={"name": "Updated User"},
+        headers=admin_headers
     )
 
     assert response.status_code == 404
 
 
-def test_delete_nonexistent_user(client):
-    response = client.delete("/users/9999")
+def test_delete_nonexistent_user(client, admin_headers):
+    response = client.delete(
+        "/users/9999",
+        headers=admin_headers
+    )
 
     assert response.status_code == 404
 
 
-def test_duplicate_phone(client):
+def test_duplicate_phone(client, admin_headers):
     first_user = {
         "name": "Rahul",
         "email": "rahul@gmail.com",
         "phone": "9876543210",
         "role": "rider",
-        "age": 26   
+        "age": 26
     }
 
     second_user = {
@@ -174,9 +195,19 @@ def test_duplicate_phone(client):
         "age": 28
     }
 
-    client.post("/users/", json=first_user)
-    response = client.post("/users/", json=second_user)
+    first_response = client.post(
+        "/users/",
+        json=first_user,
+        headers=admin_headers
+    )
+
+    assert first_response.status_code == 201
+
+    response = client.post(
+        "/users/",
+        json=second_user,
+        headers=admin_headers
+    )
 
     assert response.status_code == 409
     assert response.json()["detail"] == "Phone number already registered"
-
