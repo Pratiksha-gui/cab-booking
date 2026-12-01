@@ -209,6 +209,92 @@ CabGo uses Razorpay for online payment processing. Test credentials should be co
 
 The application supports driver GPS location updates and rider-side tracking during active rides.
 
+
+
+## API Reference
+
+CabGo provides REST APIs using FastAPI. Interactive API documentation is available through Swagger UI and ReDoc.
+
+- Swagger UI: http://127.0.0.1:8000/docs
+- ReDoc: http://127.0.0.1:8000/redoc
+
+### Base URL
+
+```text
+http://127.0.0.1:8000
+```
+
+### Authentication
+
+Protected endpoints require a JWT access token.
+
+Include the token in the request header:
+
+```http
+Authorization: Bearer YOUR_ACCESS_TOKEN
+```
+
+Authentication endpoints:
+
+| Method | Endpoint | Access |
+|---|---|---|
+| POST | `/auth/register` | Public |
+| POST | `/auth/login` | Public |
+
+### User Management
+
+| Method | Endpoint | Access |
+|---|---|---|
+| GET | `/users/admin/drivers` | Admin |
+| GET | `/users/admin/all` | Admin |
+| PATCH | `/users/admin/{user_id}/status` | Admin |
+| POST | `/users/` | Admin |
+| PUT | `/users/{user_id}` | Admin |
+| GET | `/users/me` | Authenticated |
+| GET | `/users/{user_id}` | Authenticated; self or admin |
+| DELETE | `/users/{user_id}` | Admin |
+| GET | `/users/me/profile` | Driver |
+| PUT | `/users/me/profile` | Driver |
+| POST | `/users/me/address-proof` | Driver |
+| GET | `/users/admin/drivers/{driver_id}/address-proof` | Admin |
+| PUT | `/users/admin/drivers/{driver_id}/address-proof/review` | Admin |
+| GET | `/users/admin/statistics` | Admin |
+
+### Ride Management
+
+| Method | Endpoint | Access |
+|---|---|---|
+| POST | `/rides/` | Rider |
+| GET | `/rides/available` | Driver |
+| GET | `/rides/{ride_id}` | Authenticated |
+| POST | `/rides/{ride_id}/accept` | Driver |
+| POST | `/rides/{ride_id}/start` | Driver |
+| POST | `/rides/{ride_id}/location` | Driver |
+| POST | `/rides/{ride_id}/complete` | Driver |
+| GET | `/rides/` | Authenticated |
+| GET | `/rides/admin/all` | Admin |
+
+### Payment Management
+
+| Method | Endpoint | Access |
+|---|---|---|
+| POST | `/payments/create-order` | Rider |
+| POST | `/payments/verify` | Rider |
+| GET | `/payments/my-history` | Rider |
+| GET | `/payments/admin/all` | Admin |
+| GET | `/payments/admin/statistics` | Admin |
+
+### API Testing
+
+Developers can test API endpoints using Swagger UI at `/docs`.
+
+The Swagger interface allows users to:
+- View available API endpoints.
+- Inspect request parameters and response schemas.
+- Authorize requests using JWT authentication.
+- Execute API requests and inspect responses.
+
+
 ## GitHub Repository
 
 [CabGo – Online Cab Booking Platform](https://github.com/Pratiksha-gui/cab-booking)
