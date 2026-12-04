@@ -1,5 +1,4 @@
 from fastapi import FastAPI
-from app.database import engine, Base
 from app.models.user import User
 from app.routers import user
 from app.routers import auth
@@ -28,7 +27,6 @@ app.include_router(auth.router)
 app.include_router(ride_router)
 app.include_router(payment_router)
 
-Base.metadata.create_all(bind=engine)
 
 @app.get("/")       
 def read_root():
