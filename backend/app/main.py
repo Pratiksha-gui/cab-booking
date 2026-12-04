@@ -16,6 +16,7 @@ app.add_middleware(
     allow_origins=[
         "http://localhost:3000",
         "http://127.0.0.1:3000",
+        "https://cab-booking-1-8e7v.onrender.com",
     ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -34,4 +35,4 @@ def read_root():
 
 @app.get("/health")
 def health_check():
-    return {"status": "healthy"}    
+    return {"status": "You are good to go for a ride!"}    
