@@ -267,6 +267,7 @@ useEffect(() => {
   }
 }
 
+
 function startLocationTracking(rideId: number) {
   const token = localStorage.getItem("access_token");
 
@@ -293,8 +294,8 @@ function startLocationTracking(rideId: number) {
       const longitude = position.coords.longitude;
 
       try {
-        const response = await fetch(
-          `http://127.0.0.1:8000/rides/${rideId}/location?latitude=${latitude}&longitude=${longitude}`,
+        await apiRequest(
+          `/rides/${rideId}/location?latitude=${latitude}&longitude=${longitude}`,
           {
             method: "POST",
             headers: {
@@ -302,11 +303,6 @@ function startLocationTracking(rideId: number) {
             },
           }
         );
-
-        if (!response.ok) {
-          const errorText = await response.text();
-          throw new Error(errorText || "Failed to update driver location.");
-        }
       } catch (error) {
         console.error("GPS update failed:", error);
         setTrackingError(
@@ -324,6 +320,7 @@ function startLocationTracking(rideId: number) {
     }
   );
 }
+
 
 function stopLocationTracking() {
   if (watchIdRef.current !== null) {

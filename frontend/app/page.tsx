@@ -1,28 +1,37 @@
 
+import Link from "next/link";
+
 export default function Home() {
   return (
     <main className="min-h-screen bg-slate-100">
       {/* Navigation */}
+
       <nav className="flex items-center justify-between bg-white px-8 py-5 shadow-sm">
-        <h1 className="text-2xl font-bold text-blue-600">
+          <Link href="/" className="text-2xl font-bold text-blue-600">
           CabGo
-        </h1>
+          </Link>
 
         <div className="flex items-center gap-6">
-          <a href="#" className="font-medium text-slate-700">
-            Home
-          </a>
-          <a href="#" className="font-medium text-slate-700">
-            My Rides
-          </a>
-          <a href="#" className="font-medium text-slate-700">
-            Login
-          </a>
-          <button className="rounded-lg bg-blue-600 px-5 py-2 text-white hover:bg-blue-700">
-            Sign Up
-          </button>
-        </div>
-      </nav>
+          <Link href="/" className="font-medium text-slate-700">
+          Home
+          </Link>
+
+          <Link href="/dashboard" className="font-medium text-slate-700">
+          My Rides
+          </Link>
+
+          <Link href="/login" className="font-medium text-slate-700 hover:text-blue-600">
+          Login
+          </Link>
+
+          <Link
+          href="/register"
+          className="rounded-lg bg-blue-600 px-5 py-2 text-white hover:bg-blue-700"
+          >
+          Sign Up
+        </Link>
+      </div>
+    </nav>
 
       {/* Hero Section */}
       <section className="mx-auto max-w-6xl px-6 py-16">
