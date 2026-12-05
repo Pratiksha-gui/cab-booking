@@ -24,6 +24,9 @@ class PaymentVerificationRequest(BaseModel):
     razorpay_payment_id: str
     razorpay_signature: str
 
+class PaymentFailureRequest(BaseModel):
+    razorpay_order_id: str
+
 
 @router.post("/create-order")
 def create_payment_order(
@@ -178,7 +181,46 @@ def verify_payment(
         "status": payment.status
     }
 
+@router.post("/failed")
+def mark_payment_failed(
+    payment_data: PaymentFailureRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(role_required("rider"))
+):
+    payment = db.query(Payment).filter(
+        Payment.razorpay_order_id == payment_data.razorpay_order_id,
+        Payment.rider_id == current_user.id
+    ).first()
 
+    if not payment:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Payment order not found"
+        )
+
+    if payment.status == "paid":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Payment is already successful"
+        )
+
+    if payment.status == "failed":
+        return {
+            "message": "Payment is already marked as failed",
+            "payment_id": payment.id,
+            "status": payment.status
+        }
+
+    payment.status = "failed"
+
+    db.commit()
+    db.refresh(payment)
+
+    return {
+        "message": "Payment marked as failed",
+        "payment_id": payment.id,
+        "status": payment.status
+    }
 
 @router.get("/my-history")
 def get_my_payment_history(
@@ -257,6 +299,10 @@ def get_payment_statistics(
         Payment.status == "pending"
     ).scalar() or 0
 
+    failed_payments = db.query(func.count(Payment.id)).filter(
+        Payment.status == "failed"
+    ).scalar() or 0
+
     total_revenue = db.query(func.sum(Payment.amount)).filter(
         Payment.status == "paid"
     ).scalar() or 0
@@ -265,5 +311,6 @@ def get_payment_statistics(
         "total_payments": total_payments,
         "successful_payments": successful_payments,
         "pending_payments": pending_payments,
+        "failed_payments": failed_payments,
         "total_revenue": float(total_revenue)
     }

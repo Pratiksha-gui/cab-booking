@@ -73,8 +73,22 @@ interface RazorpayOptions {
   };
 }
 
+interface RazorpayFailureResponse {
+  error: {
+    description?: string;
+    reason?: string;
+    metadata?: {
+      order_id?: string;
+    };
+  };
+}
+
 interface RazorpayInstance {
   open: () => void;
+  on: (
+    event: "payment.failed",
+    handler: (response: RazorpayFailureResponse) => void
+  ) => void;
 }
 
 declare global {
@@ -256,6 +270,31 @@ useEffect(() => {
     };
 
     const razorpay = new window.Razorpay(options);
+
+    razorpay.on("payment.failed", async (response) => {
+      try {
+        await apiRequest("/payments/failed", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          razorpay_order_id:
+            response.error.metadata?.order_id || order.razorpay_order_id,
+        }),
+      });
+
+        alert("Payment failed. You can try again.");
+        window.location.reload();
+       }catch (error) {
+        alert(
+          error instanceof Error
+            ? error.message
+            : "Unable to update payment status."
+        );
+      }
+    });
+
     razorpay.open();
 
   } catch (error) {
