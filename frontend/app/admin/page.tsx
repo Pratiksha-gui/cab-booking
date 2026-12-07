@@ -947,6 +947,7 @@ async function handleReview(
     <option value="all">All Payments</option>
     <option value="paid">Paid</option>
     <option value="pending">Pending</option>
+    <option value="failed">Failed</option>
   </select>
 </div>
   {paymentsLoading ? (
