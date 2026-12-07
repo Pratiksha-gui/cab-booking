@@ -18,6 +18,7 @@ interface PaymentStatistics {
   successful_payments: number;
   pending_payments: number;
   total_revenue: number;
+  failed_payments: number;
 }
 
 interface Driver {
@@ -883,6 +884,10 @@ async function handleReview(
         {
           title: "Pending Payments",
           value: paymentStatistics.pending_payments,
+        },
+        {
+          title: "Failed Payments",
+          value: paymentStatistics.failed_payments,
         },
         {
           title: "Total Revenue",
