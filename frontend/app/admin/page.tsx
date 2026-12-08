@@ -605,6 +605,7 @@ async function handleReview(
                     </td>
                     <td className="p-4 whitespace-nowrap">
       <button
+        type="button"
         onClick={() => handleViewDocument(driver.id)}
         className="rounded bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700"
       >
@@ -612,16 +613,18 @@ async function handleReview(
       </button>
 
       <button
-  onClick={() => {
-    setSelectedDriver(driver);
-    setError("");
-  }}
-  className="ml-2 rounded bg-orange-600 px-3 py-2 text-sm font-semibold text-white hover:bg-orange-700"
->
+        type="button"
+        onClick={() => {
+          setSelectedDriver(driver);
+          setError("");
+        }}
+        className="ml-2 rounded bg-orange-600 px-3 py-2 text-sm font-semibold text-white hover:bg-orange-700"
+      >
   Select
 </button>
 
       <button
+        type="button"
         onClick={() => handleReview(driver.id, "verified")}
         disabled={reviewLoading}
         className="ml-2 rounded bg-green-600 px-3 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-50"
@@ -660,6 +663,7 @@ async function handleReview(
 </div>
 
 <button
+  type="button"
   onClick={() => {
     if (!selectedDriver) {
       setError("Please select a driver first.");

@@ -20,6 +20,7 @@ export default function RegisterPage() {
 
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [addressProof, setAddressProof] = useState<File | null>(null);
 
   function handleChange(
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
@@ -28,35 +29,58 @@ export default function RegisterPage() {
   }
 
   async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setError("");
-    setLoading(true);
+  e.preventDefault();
+  setError("");
 
-    try {
-      const payload = {
-        ...form,
-        phone: form.phone || undefined,
-        age: form.age ? Number(form.age) : undefined,
-        vehicle_number:
-          form.role === "driver"
-            ? form.vehicle_number.trim().toUpperCase()
-            : undefined,
-      };
-
-      await apiRequest("/auth/register", {
-        method: "POST",
-        body: JSON.stringify(payload),
-      });
-
-      alert("Registration successful!");
-      router.push("/login");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Registration failed");
-    } finally {
-      setLoading(false);
-    }
+  if (form.role === "driver" && !addressProof) {
+  setError("Address proof is required for drivers.");
+  return;
   }
 
+  if (addressProof && addressProof.size > 5 * 1024 * 1024) {
+    setError("File size must not exceed 5 MB.");
+    return;
+  }
+
+  setLoading(true);
+
+  try {
+    const payload = new FormData();
+
+    payload.append("name", form.name);
+    payload.append("email", form.email);
+    payload.append("role", form.role);
+    payload.append("password", form.password);
+
+    if (form.phone) payload.append("phone", form.phone);
+    if (form.age) payload.append("age", form.age);
+
+    if (form.role === "driver") {
+      payload.append(
+        "vehicle_number",
+        form.vehicle_number.trim().toUpperCase()
+      );
+    }
+      if (addressProof) {
+        payload.append("file", addressProof);
+      }
+    
+
+    await apiRequest("/auth/register", {
+      method: "POST",
+      body: payload,
+    });
+
+    alert("Registration successful!");
+    router.push("/login");
+  } catch (err) {
+    setError(
+      err instanceof Error ? err.message : "Registration failed"
+    );
+  } finally {
+    setLoading(false);
+  }
+}
   return (
     <div className="flex min-h-screen items-center justify-center bg-gray-100 px-4 py-8">
       <form
@@ -115,7 +139,27 @@ export default function RegisterPage() {
             className="w-full rounded border border-gray-300 bg-white p-3 text-gray-900"
           />
         )}
+        {true && (
+    <div className="space-y-2">
+      <label className="block text-sm font-semibold text-gray-700">
+      Address Proof Document
+      </label>
 
+      <input
+        type="file"
+        accept=".pdf,.jpg,.jpeg,.png"
+        required
+        onChange={(e) =>
+          setAddressProof(e.target.files?.[0] || null)
+        }
+        className="w-full rounded border border-gray-300 p-3 text-gray-900"
+      />
+
+    <p className="text-xs text-gray-500">
+      PDF, JPG or PNG. Maximum file size: 5 MB.
+    </p>
+    </div>
+      )}
         <input
           name="age"
           type="number"
