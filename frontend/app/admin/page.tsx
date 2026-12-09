@@ -98,7 +98,7 @@ export default function AdminDashboard() {
   const [userActionLoading, setUserActionLoading] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [selectedDriver, setSelectedDriver] = useState<Driver | null>(null);
+  const [selectedUser, setSelectedUser] = useState<Driver | null>(null);
   const [documentUrl, setDocumentUrl] = useState("");
   const [reviewReason, setReviewReason] = useState("");
   const [reviewLoading, setReviewLoading] = useState(false);
@@ -365,7 +365,7 @@ async function fetchRides() {
 
   try {
     const response = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/users/admin/drivers/${driverId}/address-proof`,
+      `${process.env.NEXT_PUBLIC_API_URL}/users/admin/users/${driverId}/address-proof`,
       {
         headers: {
           Authorization: `Bearer ${token}`,
@@ -385,7 +385,7 @@ async function fetchRides() {
     }
 
     setDocumentUrl(url);
-    setSelectedDriver(
+    setSelectedUser(
       drivers.find((driver) => driver.id === driverId) || null
     );
   } catch (err) {
@@ -417,7 +417,7 @@ async function handleReview(
 
   try {
     const response = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/users/admin/drivers/${driverId}/address-proof/review`,
+      `${process.env.NEXT_PUBLIC_API_URL}/users/admin/users/${driverId}/address-proof/review`,
       {
         method: "PUT",
         headers: {
@@ -467,7 +467,7 @@ async function handleReview(
 
       try {
         const response = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/users/admin/drivers`,
+          `${process.env.NEXT_PUBLIC_API_URL}/users/admin/all`,
           {
             headers: {
               Authorization: `Bearer ${token}`,
@@ -513,7 +513,7 @@ async function handleReview(
         </h1>
         </div>  
         <p className="mb-8 text-base font-medium text-gray-700">
-          Manages drivers and address-proof verification.
+          Manages address-proof verification for riders and drivers.
         </p>
 
         <div className="mb-8">
@@ -548,7 +548,7 @@ async function handleReview(
 </div>
 
         {loading && (
-          <p className="font-medium text-gray-900">Loading drivers...</p>
+          <p className="font-medium text-gray-900">Loading riders and drivers...</p>
         )}
 
         {error && (
@@ -560,90 +560,96 @@ async function handleReview(
   id="driver-management"
   className="mb-4 mt-10 text-2xl font-bold text-gray-900"
 >
-  Driver Management
+  Rider & Driver Address Verification
 </h2>
         
         {!loading && !error && (
         
           <div className="overflow-x-auto rounded-xl bg-white shadow">
             <table className="w-full text-left">
-              <thead className="bg-slate-800 text-white">
-                <tr>
-                  <th className="p-4">Driver ID</th>
-                  <th className="p-4">Name</th>
-                  <th className="p-4">Email</th>
-                  <th className="p-4">Phone</th>
-                  <th className="p-4">Vehicle Number</th>
-                  <th className="p-4">Verification</th>
-                  <th className="p-4">Actions</th>
-                </tr>
-              </thead>
+              
+<thead className="bg-slate-800 text-white">
+  <tr>
+    <th className="p-4">User ID</th>
+    <th className="p-4">Name</th>
+    <th className="p-4">Role</th>
+    <th className="p-4">Email</th>
+    <th className="p-4">Phone</th>
+    <th className="p-4">Vehicle Number</th>
+    <th className="p-4">Verification</th>
+    <th className="p-4">Actions</th>
+  </tr>
+</thead>
 
-              <tbody>
-                {drivers.map((driver) => (
-                  <tr key={driver.id} className="border-t border-gray-200 text-gray-900">
-                    <td className="p-4">{driver.id}</td>
-                    <td className="p-4">{driver.name}</td>
-                    <td className="p-4">{driver.email}</td>
-                    <td className="p-4">{driver.phone || "N/A"}</td>
-                    <td className="p-4">
-                      {driver.vehicle_number || "N/A"}
-                    </td>
-                    <td className="p-4">
-                      <span
-                        className={`rounded-full px-3 py-1 text-sm font-semibold ${
-                          driver.address_proof_status === "verified"
-                            ? "bg-green-100 text-green-700"
-                            : driver.address_proof_status === "rejected"
-                            ? "bg-red-100 text-red-700"
-                            : "bg-yellow-100 text-yellow-700"
-                        }`}
-                      >
-                        {driver.address_proof_status || "pending"}
+<tbody>
+  {drivers
+    .filter((user) => user.role === "rider" || user.role === "driver")
+    .map((user) => (
+      <tr key={user.id} className="border-t border-gray-200 text-gray-900">
+        <td className="p-4">{user.id}</td>
+        <td className="p-4">{user.name}</td>
+        <td className="p-4 capitalize">{user.role}</td>
+        <td className="p-4">{user.email}</td>
+        <td className="p-4">{user.phone || "N/A"}</td>
+        <td className="p-4">
+          {user.role === "driver" ? user.vehicle_number || "N/A" : "N/A"}
+        </td>
+        <td className="p-4">
+          <span
+            className={`rounded-full px-3 py-1 text-sm font-semibold ${
+              user.address_proof_status === "verified"
+                ? "bg-green-100 text-green-700"
+                : user.address_proof_status === "rejected"
+                ? "bg-red-100 text-red-700"
+                : "bg-yellow-100 text-yellow-700"
+            }`}
+          >
+            {user.address_proof_status || "pending"}
+          </span>
+        </td>
+        <td className="p-4 whitespace-nowrap">
+          <button
+            type="button"
+            onClick={() => handleViewDocument(user.id)}
+            className="rounded bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+          >
+            View Document
+          </button>
 
-                      </span>
-                    </td>
-                    <td className="p-4 whitespace-nowrap">
-      <button
-        type="button"
-        onClick={() => handleViewDocument(driver.id)}
-        className="rounded bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700"
-      >
-        View Document
-      </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedUser(user);
+              setError("");
+            }}
+            className="ml-2 rounded bg-orange-600 px-3 py-2 text-sm font-semibold text-white hover:bg-orange-700"
+          >
+            Select
+          </button>
 
-      <button
-        type="button"
-        onClick={() => {
-          setSelectedDriver(driver);
-          setError("");
-        }}
-        className="ml-2 rounded bg-orange-600 px-3 py-2 text-sm font-semibold text-white hover:bg-orange-700"
-      >
-  Select
-</button>
+          <button
+            type="button"
+            onClick={() => handleReview(user.id, "verified")}
+            disabled={reviewLoading}
+            className="ml-2 rounded bg-green-600 px-3 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-50"
+          >
+            Approve
+          </button>
+        </td>
+      </tr>
+    ))}
 
-      <button
-        type="button"
-        onClick={() => handleReview(driver.id, "verified")}
-        disabled={reviewLoading}
-        className="ml-2 rounded bg-green-600 px-3 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-50"
-      >
-        Approve
-      </button>
-      
-    </td>
-                  </tr>
-                ))}
+  {drivers.filter(
+    (user) => user.role === "rider" || user.role === "driver"
+  ).length === 0 && (
+    <tr>
+      <td colSpan={8} className="p-6 text-center font-medium text-gray-900">
+        No riders or drivers registered yet.
+      </td>
+    </tr>
+  )}
+</tbody>
 
-                {drivers.length === 0 && (
-                  <tr>
-                    <td colSpan={7} className="p-6 text-center font-medium text-gray-900">
-                      No drivers registered yet.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
             </table>
           </div>
         )}
@@ -665,14 +671,14 @@ async function handleReview(
 <button
   type="button"
   onClick={() => {
-    if (!selectedDriver) {
-      setError("Please select a driver first.");
+    if (!selectedUser) {
+      setError("Please select a user first.");
       return;
     }
 
-    handleReview(selectedDriver.id, "rejected");
+    handleReview(selectedUser.id, "rejected");
   }}
-  disabled={reviewLoading || !selectedDriver}
+  disabled={reviewLoading || !selectedUser}
   className="mb-6 rounded bg-red-600 px-5 py-2 font-semibold text-white hover:bg-red-700 disabled:opacity-50"
 >
   {reviewLoading ? "Submitting..." : "Submit Rejection"}
@@ -763,20 +769,20 @@ async function handleReview(
 </div>
 
 
-        {documentUrl && selectedDriver && (
+        {documentUrl && selectedUser && (
   <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
     <div className="flex h-[90vh] w-full max-w-5xl flex-col rounded-xl bg-white p-4 shadow-xl">
 
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-xl font-bold text-gray-900">
-          Address Proof - {selectedDriver.name}
+          Address Proof - {selectedUser.name}
         </h2>
 
         <button
           onClick={() => {
             URL.revokeObjectURL(documentUrl);
             setDocumentUrl("");
-            setSelectedDriver(null);
+            setSelectedUser(null);
           }}
           className="rounded bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700"
         >
@@ -786,7 +792,7 @@ async function handleReview(
 
       <iframe
         src={documentUrl}
-        title="Driver Address Proof"
+        title="Address Proof"
         className="h-full w-full rounded border border-gray-300"
       />
     </div>

@@ -364,24 +364,28 @@ async def upload_address_proof(
         "address_proof_status": current_user.address_proof_status
     }
 
-@router.get("/admin/drivers/{driver_id}/address-proof")
-def view_driver_address_proof(
-    driver_id: int,
+@router.get("/admin/users/{user_id}/address-proof")
+@router.get(
+    "/admin/drivers/{user_id}/address-proof",
+    include_in_schema=False
+)
+def view_user_address_proof(
+    user_id: int,
     db: Session = Depends(get_db),
     current_user: User = Depends(role_required("admin"))
 ):
-    driver = db.query(User).filter(
-        User.id == driver_id,
-        User.role == "driver"
+    user = db.query(User).filter(
+        User.id == user_id,
+        User.role.in_(["rider", "driver"])
     ).first()
 
-    if not driver:
+    if not user:
         raise HTTPException(
             status_code=404,
-            detail="Driver not found"
+            detail="User not found"
         )
 
-    if not driver.address_proof_document:
+    if not user.address_proof_document:
         raise HTTPException(
             status_code=404,
             detail="Address proof has not been uploaded"
@@ -393,7 +397,7 @@ def view_driver_address_proof(
         / "address_proofs"
     )
 
-    file_path = upload_dir / driver.address_proof_document
+    file_path = upload_dir / user.address_proof_document
 
     if not file_path.is_file() or file_path.parent != upload_dir:
         raise HTTPException(
@@ -422,40 +426,47 @@ def view_driver_address_proof(
         filename=file_path.name
     )
 
-@router.put("/admin/drivers/{driver_id}/address-proof/review")
-def review_driver_address_proof(
-    driver_id: int,
+
+@router.put("/admin/users/{user_id}/address-proof/review")
+@router.put(
+    "/admin/drivers/{user_id}/address-proof/review",
+    include_in_schema=False
+)
+def review_user_address_proof(
+    user_id: int,
     review: AddressProofReview,
     db: Session = Depends(get_db),
     current_user: User = Depends(role_required("admin"))
 ):
-    driver = db.query(User).filter(
-        User.id == driver_id,
-        User.role == "driver"
+    user = db.query(User).filter(
+        User.id == user_id,
+        User.role.in_(["rider", "driver"])
     ).first()
 
-    if not driver:
+    if not user:
         raise HTTPException(
             status_code=404,
-            detail="Driver not found"
+            detail="User not found"
         )
 
-    if not driver.address_proof_document:
+    if not user.address_proof_document:
         raise HTTPException(
             status_code=400,
-            detail="Driver has not uploaded address proof"
+            detail="User has not uploaded address proof"
         )
 
-    driver.address_proof_status = review.status
-    driver.address_proof_rejection_reason = (
-    review.rejection_reason.strip()
-    if review.status == "rejected"
-    else None
-)
+    user.address_proof_status = review.status
+
+    user.address_proof_rejection_reason = (
+        review.rejection_reason.strip()
+        if review.status == "rejected"
+        and review.rejection_reason
+        else None
+    )
 
     try:
         db.commit()
-        db.refresh(driver)
+        db.refresh(user)
     except Exception:
         db.rollback()
         raise HTTPException(
@@ -465,12 +476,11 @@ def review_driver_address_proof(
 
     return {
         "message": f"Address proof {review.status} successfully",
-        "driver_id": driver.id,
-        "address_proof_status": driver.address_proof_status,
-        "rejection_reason": driver.address_proof_rejection_reason
+        "user_id": user.id,
+        "role": user.role,
+        "address_proof_status": user.address_proof_status,
+        "rejection_reason": user.address_proof_rejection_reason
     }
-
-
 @router.get("/admin/statistics")
 def get_admin_statistics(
     db: Session = Depends(get_db),
