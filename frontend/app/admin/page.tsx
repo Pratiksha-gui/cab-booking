@@ -355,7 +355,8 @@ async function fetchRides() {
   }
 }
 
-  async function handleViewDocument(driverId: number) {
+  
+async function handleViewDocument(userId: number) {
   const token = localStorage.getItem("access_token");
 
   if (!token) {
@@ -363,9 +364,20 @@ async function fetchRides() {
     return;
   }
 
+  const user = drivers.find((item) => item.id === userId);
+
+  if (!user) {
+    setError("User not found.");
+    return;
+  }
+
+  setSelectedUser(user);
+  setError("");
+  setSuccessMessage("");
+
   try {
     const response = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/users/admin/users/${driverId}/address-proof`,
+      `${process.env.NEXT_PUBLIC_API_URL}/users/admin/users/${userId}/address-proof`,
       {
         headers: {
           Authorization: `Bearer ${token}`,
@@ -374,7 +386,29 @@ async function fetchRides() {
     );
 
     if (!response.ok) {
-      throw new Error("Unable to load address proof document");
+      const data = await response.json();
+
+      if (
+        response.status === 404 &&
+        data.detail === "Address proof has not been uploaded"
+      ) {
+        setDocumentUrl("");
+        setReviewReason("");
+        setError(
+          `${user.name} has not uploaded address proof. Enter a rejection reason below.`
+        );
+
+        document.getElementById("rejection-form")?.scrollIntoView({
+          behavior: "smooth",
+          block: "center",
+        });
+
+        return;
+      }
+
+      throw new Error(
+        data.detail || "Unable to load address proof document"
+      );
     }
 
     const blob = await response.blob();
@@ -385,15 +419,15 @@ async function fetchRides() {
     }
 
     setDocumentUrl(url);
-    setSelectedUser(
-      drivers.find((driver) => driver.id === driverId) || null
-    );
   } catch (err) {
     setError(
-      err instanceof Error ? err.message : "Document viewing failed"
+      err instanceof Error
+        ? err.message
+        : "Document viewing failed"
     );
   }
 }
+
 
 async function handleReview(
   driverId: number,
@@ -618,17 +652,6 @@ async function handleReview(
 
           <button
             type="button"
-            onClick={() => {
-              setSelectedUser(user);
-              setError("");
-            }}
-            className="ml-2 rounded bg-orange-600 px-3 py-2 text-sm font-semibold text-white hover:bg-orange-700"
-          >
-            Select
-          </button>
-
-          <button
-            type="button"
             onClick={() => handleReview(user.id, "verified")}
             disabled={reviewLoading}
             className="ml-2 rounded bg-green-600 px-3 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-50"
@@ -654,7 +677,7 @@ async function handleReview(
           </div>
         )}
 
-        <div className="mb-4">
+        <div  id="rejection-form" className="mb-4">
   <label className="mb-2 block font-semibold text-gray-900">
     Rejection Reason
   </label>
