@@ -30,6 +30,8 @@ interface Driver {
   is_active: boolean;
   vehicle_number: string | null;
   address_proof_status: string | null;
+  address_proof_rejection_reason?: string | null;
+  
 }
 
 interface UserAccount {
@@ -475,7 +477,10 @@ async function handleReview(
     setDrivers((previousDrivers) =>
       previousDrivers.map((driver) =>
         driver.id === driverId
-          ? { ...driver, address_proof_status: status }
+          ? { 
+              ...driver,
+              address_proof_status: status,
+              address_proof_rejection_reason: data.rejection_reason, }
           : driver
       )
     );
@@ -629,23 +634,34 @@ async function handleReview(
           {user.role === "driver" ? user.vehicle_number || "N/A" : "N/A"}
         </td>
         <td className="p-4">
-          <span
-            className={`rounded-full px-3 py-1 text-sm font-semibold ${
-              user.address_proof_status === "verified"
-                ? "bg-green-100 text-green-700"
-                : user.address_proof_status === "rejected"
-                ? "bg-red-100 text-red-700"
-                : "bg-yellow-100 text-yellow-700"
-            }`}
-          >
-            {user.address_proof_status || "pending"}
-          </span>
-        </td>
+  <span
+    className={`rounded-full px-3 py-1 text-sm font-semibold ${
+      user.address_proof_status === "verified"
+        ? "bg-green-100 text-green-700"
+        : user.address_proof_status === "rejected"
+        ? "bg-red-100 text-red-700"
+        : "bg-yellow-100 text-yellow-700"
+    }`}
+  >
+    {user.address_proof_status || "pending"}
+  </span>
+
+  {user.address_proof_status === "rejected" &&
+    user.address_proof_rejection_reason && (
+      <p className="mt-2 max-w-xs text-sm text-red-600">
+        Reason: {user.address_proof_rejection_reason}
+      </p>
+    )}
+</td>
         <td className="p-4 whitespace-nowrap">
           <button
             type="button"
             onClick={() => handleViewDocument(user.id)}
-            className="rounded bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+            disabled={
+              reviewLoading ||
+              user.address_proof_status === "rejected" 
+                    }
+            className="rounded bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             View Document
           </button>
@@ -653,11 +669,14 @@ async function handleReview(
           <button
             type="button"
             onClick={() => handleReview(user.id, "verified")}
-            disabled={reviewLoading}
-            className="ml-2 rounded bg-green-600 px-3 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-50"
+            disabled={
+              reviewLoading ||
+              user.address_proof_status === "rejected" 
+                    }
+            className="ml-2 rounded bg-green-600 px-3 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Approve
-          </button>
+          Approve
+        </button>
         </td>
       </tr>
     ))}

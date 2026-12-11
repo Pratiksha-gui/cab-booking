@@ -390,7 +390,6 @@ def view_user_address_proof(
             status_code=404,
             detail="Address proof has not been uploaded"
         )
-
     upload_dir = (
         Path(__file__).resolve().parents[2]
         / "private_uploads"
@@ -449,10 +448,16 @@ def review_user_address_proof(
             detail="User not found"
         )
 
-    if not user.address_proof_document:
+    if review.status == "verified" and not user.address_proof_document:
         raise HTTPException(
             status_code=400,
-            detail="User has not uploaded address proof"
+            detail="Cannot verify without an uploaded address proof"
+        )
+
+    if review.status == "rejected" and not review.rejection_reason.strip():
+        raise HTTPException(
+            status_code=400,
+            detail="Please provide a rejection reason"
         )
 
     user.address_proof_status = review.status
@@ -481,6 +486,7 @@ def review_user_address_proof(
         "address_proof_status": user.address_proof_status,
         "rejection_reason": user.address_proof_rejection_reason
     }
+
 @router.get("/admin/statistics")
 def get_admin_statistics(
     db: Session = Depends(get_db),
