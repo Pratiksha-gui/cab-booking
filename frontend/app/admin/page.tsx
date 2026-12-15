@@ -101,6 +101,7 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selectedUser, setSelectedUser] = useState<Driver | null>(null);
+  const [selectedReviewUser, setSelectedReviewUser] = useState<Driver | null>(null);
   const [documentUrl, setDocumentUrl] = useState("");
   const [reviewReason, setReviewReason] = useState("");
   const [reviewLoading, setReviewLoading] = useState(false);
@@ -396,6 +397,7 @@ async function handleViewDocument(userId: number) {
       ) {
         setDocumentUrl("");
         setReviewReason("");
+        setSelectedReviewUser(user);
         setError(
           `${user.name} has not uploaded address proof. Enter a rejection reason below.`
         );
@@ -433,7 +435,8 @@ async function handleViewDocument(userId: number) {
 
 async function handleReview(
   driverId: number,
-  status: "verified" | "rejected"
+  status: "verified" | "rejected",
+  rejectionReason = ""
 ) {
   const token = localStorage.getItem("access_token");
 
@@ -442,7 +445,7 @@ async function handleReview(
     return;
   }
 
-  if (status === "rejected" && !reviewReason.trim()) {
+  if (status === "rejected" && !rejectionReason.trim()) {
     setError("Please enter a rejection reason.");
     return;
   }
@@ -463,7 +466,7 @@ async function handleReview(
         body: JSON.stringify({
           status,
           rejection_reason:
-            status === "rejected" ? reviewReason.trim() : null,
+            status === "rejected" ? rejectionReason.trim() : null,
         }),
       }
     );
@@ -477,16 +480,18 @@ async function handleReview(
     setDrivers((previousDrivers) =>
       previousDrivers.map((driver) =>
         driver.id === driverId
-          ? { 
+          ? {
               ...driver,
               address_proof_status: status,
-              address_proof_rejection_reason: data.rejection_reason, }
+              address_proof_rejection_reason: data.rejection_reason,
+            }
           : driver
       )
     );
 
     setSuccessMessage(data.message);
     setReviewReason("");
+    setSelectedReviewUser(null);
   } catch (err) {
     setError(
       err instanceof Error ? err.message : "Something went wrong"
@@ -677,6 +682,28 @@ async function handleReview(
           >
           Approve
         </button>
+        <button
+  type="button"
+  onClick={() => {
+    setSelectedReviewUser(user);
+    setReviewReason("");
+    setError("");
+    setSuccessMessage("");
+
+    document.getElementById("rejection-form")?.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+  }}
+  disabled={
+    reviewLoading ||
+    user.address_proof_status === "rejected" ||
+    user.address_proof_status === "verified"
+  }
+  className="ml-2 rounded bg-red-600 px-3 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+>
+  Reject
+</button>
         </td>
       </tr>
     ))}
@@ -696,41 +723,67 @@ async function handleReview(
           </div>
         )}
 
-        <div  id="rejection-form" className="mb-4">
-  <label className="mb-2 block font-semibold text-gray-900">
-    Rejection Reason
-  </label>
-  <textarea
+       {selectedReviewUser && (
+  <div
+    id="rejection-form"
+    className="mb-6 rounded-lg border border-red-200 bg-red-50 p-5"
+  >
+    <h3 className="mb-3 text-lg font-bold text-gray-900">
+      Reject Address Proof
+    </h3>
 
-    value={reviewReason}
-    onChange={(e) => setReviewReason(e.target.value)}
-    placeholder="Enter the reason if rejecting a document..."
-    className="w-full rounded-lg border border-gray-300 p-3 text-gray-900"
-    rows={2}
-  />
-</div>
+    <p className="mb-3 text-sm font-medium text-gray-800">
+      Selected user: {selectedReviewUser.name} ({selectedReviewUser.role})
+    </p>
 
-<button
-  type="button"
-  onClick={() => {
-    if (!selectedUser) {
-      setError("Please select a user first.");
-      return;
-    }
+    <label className="mb-2 block font-semibold text-gray-900">
+      Rejection Reason
+    </label>
 
-    handleReview(selectedUser.id, "rejected");
-  }}
-  disabled={reviewLoading || !selectedUser}
-  className="mb-6 rounded bg-red-600 px-5 py-2 font-semibold text-white hover:bg-red-700 disabled:opacity-50"
->
-  {reviewLoading ? "Submitting..." : "Submit Rejection"}
-</button>
+    <textarea
+      value={reviewReason}
+      onChange={(e) => setReviewReason(e.target.value)}
+      placeholder="Explain why this address proof is being rejected..."
+      className="w-full rounded-lg border border-gray-300 bg-white p-3 text-gray-900"
+      rows={3}
+    />
 
-        <div className="mt-10">
-  <h2
-  id="user-management"
-  className="mb-4 text-2xl font-bold text-gray-900"
->
+    <div className="mt-4 flex gap-3">
+      <button
+        type="button"
+        onClick={() =>
+          handleReview(
+            selectedReviewUser.id,
+            "rejected",
+            reviewReason
+          )
+        }
+        disabled={reviewLoading || !reviewReason.trim()}
+        className="rounded bg-red-600 px-5 py-2 font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {reviewLoading ? "Submitting..." : "Submit Rejection"}
+      </button>
+
+      <button
+        type="button"
+        onClick={() => {
+          setSelectedReviewUser(null);
+          setReviewReason("");
+          setError("");
+        }}
+        disabled={reviewLoading}
+        className="rounded bg-gray-500 px-5 py-2 font-semibold text-white hover:bg-gray-600 disabled:opacity-50"
+      >
+        Cancel
+      </button>
+    </div>
+  </div>
+)}
+
+
+
+<div className="mt-10">
+  <h2 id="user-management"className="mb-4 text-2xl font-bold text-gray-900">
   User Management
 </h2>
 
