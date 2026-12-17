@@ -676,7 +676,8 @@ async function handleReview(
             onClick={() => handleReview(user.id, "verified")}
             disabled={
               reviewLoading ||
-              user.address_proof_status === "rejected" 
+              user.address_proof_status === "verified" ||
+              user.address_proof_status === "rejected"
                     }
             className="ml-2 rounded bg-green-600 px-3 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
